@@ -53,7 +53,7 @@ npm run check    # Astro, TypeScript and Worker type checks
 npm test         # checks the built site: pages, Markdown twins and agent headers
 ```
 
-Run `npm run build` before `npm test`. The tests fail if any visible text, image, Work role or Memory is missing from a page's Markdown twin.
+Run `npm run build` before `npm test`. The tests fail if any visible text, image alt text, Work role or Memory is missing from a page's Markdown twin.
 
 ## Deploys
 
