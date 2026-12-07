@@ -47,7 +47,7 @@ Forward Deployed Engineer at Postman.
 |---|---|---|
 | Oct 2025–present | Founding Forward Deployed Engineer | Postman, San Francisco |
 | Aug 2024–Oct 2025 | Software Engineer | Palo Alto Networks, Santa Clara |
-| May–Dec 2023 | Software Engineer Intern (cloud security) | Cisco Systems, Atlanta |
+| May–Dec 2023 | Software Engineer (cloud security) | Cisco Systems, Atlanta |
 | May–Jul 2022 | Cybersecurity Intern | Georgia Tech Research Institute |
 
 ### Education

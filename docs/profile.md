@@ -26,7 +26,7 @@ field reports — one operating pattern with different props.
 | 2020–2024 | BS Computer Engineering | Georgia Tech | Coursework: cloud computing, computational linguistics, computer vision, machine learning. Resident Assistant |
 | May–Jul 2022 | Cybersecurity Intern | Georgia Tech Research Institute | Threat-resistant PLC software for critical infrastructure; Raspberry Pi + Arduino packet analysis device |
 | Aug 2022–May 2024 | Executive Director / Program Manager | Tikkun Olam Makers (GT) | 100+ student makers, $45k+ raised, 3 hackathons, assistive tech delivered to 20+ families, 10+ projects managed |
-| May–Dec 2023 | Software Engineer Intern | Cisco Systems | Cloud security: resolved 700+ recurring issues (Wiz/AWS); automated triage for 500+ containerized apps |
+| May–Dec 2023 | Software Engineer | Cisco Systems | Cloud security: resolved 700+ recurring issues (Wiz/AWS); automated triage for 500+ containerized apps |
 | Aug–Dec 2023 | Product Engineer | Passive Haptic Rehab Gloves Lab (GT) | Full-stack app + computer vision (OpenCV, Mediapipe) tracking stroke patients' motor recovery |
 | 2023 | TEDxGeorgiaTech speaker | — | "Ambition Might Be Your Achilles Heel" — first talk, no prior public-speaking experience |
 | 2023–2025 | Spread the Love (co-founder) | Georgia Tech | Free cookies + handwritten notes: 500 (2023), 1,000 (2024), 4,000+ cumulative |
