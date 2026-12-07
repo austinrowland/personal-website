@@ -52,7 +52,7 @@ export const experience: Experience[] = [
   {
     start: "May 2023",
     end: "Dec 2023",
-    role: "Software Engineer Intern",
+    role: "Software Engineer",
     org: "Cisco Systems",
     take: "Learned that the key to scaling work is to automate your job. Become an expert on what you do, then work to replace yourself.",
     points: [
