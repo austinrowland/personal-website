@@ -129,6 +129,11 @@ const groove = (() => {
   :global([data-theme="dark"]) .chapter-pin {
     mix-blend-mode: screen;
   }
+  /* With WebGL the relief is an opaque canvas inside its own box, so nothing needs to blend; keep the box a stacking context so the canvas stays behind the text. */
+  :global(.relief-gl) .chapter-pin {
+    mix-blend-mode: normal;
+    isolation: isolate;
+  }
   .story-p {
     font-family: var(--font-display);
     font-size: clamp(1.2rem, 2.2vw, 1.45rem);
@@ -385,7 +390,8 @@ const groove = (() => {
     // middle; strokes brush in one after another, then the washes soak in. Scrolling up reverses it.
     const update = () => {
       raf = 0;
-      const vh = innerHeight;
+      // The layout viewport height doesn't change as the mobile address bar shows and hides, so nothing jumps.
+      const vh = document.documentElement.clientHeight;
       for (const { el, strokes, washes, lines } of items) {
         const r = el.getBoundingClientRect();
         if (r.bottom < -vh || r.top > vh * 2) continue;
