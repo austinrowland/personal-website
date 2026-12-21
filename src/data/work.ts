@@ -16,7 +16,7 @@ export const experience: Experience[] = [
     take: "Agentic infrastructure for enterprises. Worked on FDE, Applied AI, and AI Research to identify gaps and create solutions for various AI & agent related problems.",
     points: [
       "Part of the CTO's frontier team, running a Build, Operate, Scale model with strategic enterprises.",
-      "Helped take Postman from one product to five in a year, working out the roadmap for each new product with our frontier enterprise customers.",
+      "Led enterprise deployments across Postman's entire product portfolio for many software-based and regulated enterprises.",
       "Turned one-off deployments into product: when a problem showed up across customers, codified it into the product or the GTM strategy, building it with the product team or on my own.",
       "Built the CI/CD integrations that automate producing and distributing agent-ready assets (docs, MCP servers, SDKs, and CLIs) from each API change.",
       "Built AI-Ready APIs, an assessment of how ready an API is for the agents that consume it.",
