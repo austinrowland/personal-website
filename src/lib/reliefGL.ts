@@ -1,5 +1,6 @@
 /**
- * One fixed WebGL canvas behind the Story page that draws every chapter's relief where its <img> sits.
+ * One offscreen WebGL canvas renders each chapter's relief, then copies it into a 2D canvas inside that
+ * relief's own box. The copies scroll with the page natively, so they never lag behind the text on touch scrolling.
  * Like a sculpted plaster wall: each relief swells up out of the flat wall as it scrolls in and sinks back
  * into it as it leaves, along a flowing front where the plaster softens and sags as it changes height.
  * Scroll velocity bends the plaster, and the pointer (or a slow drift on touch screens) rakes a light across it.
@@ -13,7 +14,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vUv;varying vec2 vPx;varying float vW;uniform sampler2D uTex,uMask;
-uniform float uVel,uIn,uOut,uDark,uScroll;uniform vec3 uPaper;uniform vec2 uLight;
+uniform float uVel,uIn,uOut,uDark;uniform vec3 uPaper;uniform vec2 uLight,uOff;
 float h(vec2 p){p=mod(p,64.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){return .6*n(p)+.3*n(p*2.3+7.)+.1*n(p*5.1+3.);}
@@ -29,7 +30,7 @@ void main(){
   vec2 uv=vUv;float v=uVel;
   float bend=(uv.x-.5)*(uv.x-.5)*4.;
   uv.y+=v*.07*bend;
-  vec2 wall=(vPx+vec2(0.,uScroll))/260.;
+  vec2 wall=(vPx+uOff)/260.;
   float e=extrude(vUv,wall);
   // Where the height is changing the plaster is soft: it blurs, flows and sags a little.
   float m=4.*e*(1.-e);
@@ -55,6 +56,9 @@ void main(){
 type Relief = {
   el: HTMLElement;
   img: HTMLImageElement;
+  out: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  blank: boolean;
   tex: WebGLTexture | null;
   mask: WebGLTexture | null;
 };
@@ -71,6 +75,8 @@ const sinking = (b: DOMRect, vh: number) =>
   ramp((vh * 0.35 - b.bottom) / (vh * 0.4));
 
 const MASK = 128;
+/** Each copy reaches this far past its box, as a fraction of its width, so bent edges never clip. */
+const MARGIN = 0.08;
 
 /**
  * Where the sculpture is, as opposed to the flat wall behind it (which the assets normalize to 80% grey).
@@ -125,9 +131,6 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
   if (!els.length || matchMedia("(prefers-reduced-motion: reduce)").matches)
     return;
   const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText =
-    "position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none";
   const gl = canvas.getContext("webgl", {
     antialias: false,
     alpha: false,
@@ -165,18 +168,27 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
     vel: U("uVel"),
     rise: U("uIn"),
     sink: U("uOut"),
-    scroll: U("uScroll"),
+    off: U("uOff"),
     dark: U("uDark"),
     paper: U("uPaper"),
     light: U("uLight"),
   };
 
-  const reliefs: Relief[] = els.map((el) => ({
-    el,
-    img: el.querySelector("img")!,
-    tex: null,
-    mask: null,
-  }));
+  const reliefs: Relief[] = els.map((el) => {
+    const out = document.createElement("canvas");
+    out.setAttribute("aria-hidden", "true");
+    const pct = `${MARGIN * 100}%`;
+    out.style.cssText = `position:absolute;left:-${pct};top:-${pct};width:${100 + 200 * MARGIN}%;height:${100 + 200 * MARGIN}%;z-index:-1;pointer-events:none`;
+    return {
+      el,
+      img: el.querySelector("img")!,
+      out,
+      ctx: out.getContext("2d")!,
+      blank: true,
+      tex: null,
+      mask: null,
+    };
+  });
   const texture = (
     unit: number,
     w: number,
@@ -232,7 +244,7 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
     ),
   ).then(() => {
     if (!alive) return;
-    document.body.prepend(canvas);
+    for (const r of reliefs) r.el.prepend(r.out);
     document.documentElement.classList.add("relief-gl");
   });
 
@@ -246,6 +258,7 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
     if (m)
       paper = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
     dark = document.documentElement.dataset.theme === "dark" ? 1 : 0;
+    for (const r of reliefs) r.blank = false;
   };
   readTheme();
   const themeObs = new MutationObserver(readTheme);
@@ -254,13 +267,28 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
     attributeFilter: ["data-theme"],
   });
 
+  // Sized to each box rather than the window, so the mobile address bar showing or hiding never resizes them.
   const dpr = Math.min(devicePixelRatio || 1, innerWidth < 768 ? 1.5 : 2);
   const resize = () => {
-    canvas.width = Math.round(innerWidth * dpr);
-    canvas.height = Math.round(innerHeight * dpr);
+    for (const r of reliefs) {
+      const w = Math.round(r.el.offsetWidth * (1 + 2 * MARGIN) * dpr);
+      const h = Math.round(r.el.offsetHeight * (1 + 2 * MARGIN) * dpr);
+      if (r.out.width !== w || r.out.height !== h) {
+        r.out.width = w;
+        r.out.height = h;
+        r.blank = false;
+      }
+    }
+    const w = Math.max(1, ...reliefs.map((r) => r.out.width));
+    const h = Math.max(1, ...reliefs.map((r) => r.out.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
   };
   resize();
-  addEventListener("resize", resize);
+  const sizeObs = new ResizeObserver(resize);
+  for (const r of reliefs) sizeObs.observe(r.el);
 
   const light = {
     x: innerWidth * 0.3,
@@ -283,7 +311,8 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
   let raf = 0;
   const frame = (t: number) => {
     raf = requestAnimationFrame(frame);
-    const dy = (scrollY - lastY) / innerHeight;
+    const vh = document.documentElement.clientHeight;
+    const dy = (scrollY - lastY) / vh;
     lastY = scrollY;
     vel += (Math.max(-0.25, Math.min(0.25, dy)) * 6 - vel) * 0.12;
     if (t - lastPointer > 3000) {
@@ -294,38 +323,45 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
     light.x += (light.tx - light.x) * 0.08;
     light.y += (light.ty - light.y) * 0.08;
 
-    gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(paper[0], paper[1], paper[2], 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform2f(u.res, innerWidth, innerHeight);
     gl.uniform1f(u.vel, vel);
     gl.uniform1f(u.dark, dark);
     gl.uniform3f(u.paper, paper[0], paper[1], paper[2]);
-    gl.uniform2f(u.light, light.x, light.y);
-    gl.uniform1f(u.scroll, scrollY);
-    const vh = innerHeight;
+    const hex = `rgb(${paper.map((c) => Math.round(c * 255)).join(",")})`;
     for (const r of reliefs) {
-      if (!r.tex) continue;
+      if (!r.tex || !r.out.width) continue;
       const b = r.el.getBoundingClientRect();
       const rise = rising(b, vh);
       const sink = sinking(b, vh);
-      if (rise < 0.003 || sink > 0.997) continue;
+      const { width: w, height: h } = r.out;
+      // Out of view, or not risen yet: the copy is just flat paper.
+      if (rise < 0.003 || sink > 0.997 || b.bottom < -vh * 0.1) {
+        if (!r.blank) {
+          r.ctx.fillStyle = hex;
+          r.ctx.fillRect(0, 0, w, h);
+          r.blank = true;
+        }
+        continue;
+      }
+      r.blank = false;
       gl.uniform1f(u.rise, rise);
       gl.uniform1f(u.sink, sink);
-      // Draw a margin around the box so bent edges never clip; the wall there is flat paper anyway.
-      const m = b.width * 0.08;
-      gl.uniform4f(
-        u.rect,
-        b.left - m,
-        b.top - m,
-        b.width + 2 * m,
-        b.height + 2 * m,
-      );
+      const m = b.width * MARGIN;
+      const cw = b.width + 2 * m;
+      const ch = b.height + 2 * m;
+      gl.uniform4f(u.rect, 0, 0, cw, ch);
+      gl.uniform2f(u.res, cw, ch);
+      // The wall's texture stays put on the page, and the light stays put in the window, as the box moves.
+      gl.uniform2f(u.off, b.left - m, b.top - m + scrollY);
+      gl.uniform2f(u.light, light.x - (b.left - m), light.y - (b.top - m));
+      gl.viewport(0, canvas.height - h, w, h);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, r.mask);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, r.tex);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      r.ctx.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);
     }
   };
   raf = requestAnimationFrame(frame);
@@ -333,10 +369,10 @@ export function mountReliefs(root: HTMLElement): (() => void) | undefined {
   return () => {
     alive = false;
     cancelAnimationFrame(raf);
-    removeEventListener("resize", resize);
+    sizeObs.disconnect();
     removeEventListener("pointermove", onPointer);
     themeObs.disconnect();
-    canvas.remove();
+    for (const r of reliefs) r.out.remove();
     document.documentElement.classList.remove("relief-gl");
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   };
