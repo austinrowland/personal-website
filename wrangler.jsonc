@@ -12,6 +12,8 @@
     "not_found_handling": "404-page"
   },
   "observability": { "enabled": true },
+  // Licensed webfonts live in KV, not the public repo, so the files can't be downloaded from GitHub.
+  "kv_namespaces": [{ "binding": "FONTS", "id": "d85fa725810243beb15825d155572e69" }],
   // wrangler dev otherwise rewrites local requests to austinrowland.com, which the Worker redirects.
   "dev": { "host": "localhost" },
   // Launch switch: austinrowland.com serves a "coming soon" page until this is "true".
@@ -23,8 +25,8 @@
     { "pattern": "austinrowland.com", "custom_domain": true },
     { "pattern": "www.austinrowland.com", "custom_domain": true }
   ],
-  // Previews (one per branch/PR) need no separate settings: the site has no bindings besides ASSETS.
-  "previews": {},
+  // Previews (one per branch/PR) don't inherit bindings, so they repeat the fonts KV.
+  "previews": { "kv_namespaces": [{ "binding": "FONTS", "id": "d85fa725810243beb15825d155572e69" }] },
   "env": {
     // Workers Builds deploys the staging branch (moved by the deploy-stage action) here, as
     // austinrowland-com-staging on workers.dev; deploy-prod promotes main to production.
@@ -32,7 +34,8 @@
     "staging": {
       "workers_dev": true,
       "routes": [],
-      "vars": { "SITE_LIVE": "false" }
+      "vars": { "SITE_LIVE": "false" },
+      "kv_namespaces": [{ "binding": "FONTS", "id": "d85fa725810243beb15825d155572e69" }]
     }
   }
 }

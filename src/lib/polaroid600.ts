@@ -88,7 +88,7 @@ function buildPrint(aspect: number) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#f2eee6";
-    g.font = `${px * 0.11}px "Permanent Marker", "Marker Felt", cursive`;
+    g.font = `${px * 0.11}px "DK Cinnabar Brush", "Permanent Marker", "Marker Felt", cursive`;
     g.fillText("developing now…", 0, 0);
     g.fillStyle = "rgba(242,238,230,0.7)";
     g.font = `500 ${px * 0.085}px Caveat, "Bradley Hand", cursive`;
@@ -165,7 +165,7 @@ async function laidPrint(card: HTMLElement) {
     const cap = card.querySelector(".front .caption");
     const ccs = cap ? getComputedStyle(cap) : null;
     const size = (ccs ? parseFloat(ccs.fontSize) : 16.8) * s;
-    g.font = `${size}px "Permanent Marker", "Marker Felt", cursive`;
+    g.font = `${size}px "DK Cinnabar Brush", "Permanent Marker", "Marker Felt", cursive`;
     g.fillStyle = "#24211e";
     g.textAlign = "center";
     g.textBaseline = "top";
@@ -300,6 +300,7 @@ export function mountPolaroid600(
   (async () => {
     const fonts = Promise.all([
       document.fonts?.load('64px "Permanent Marker"'),
+      document.fonts?.load('64px "DK Cinnabar Brush"'),
       document.fonts?.load('500 32px "Caveat"'),
     ]).catch(() => {});
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);

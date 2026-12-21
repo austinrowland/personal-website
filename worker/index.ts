@@ -32,6 +32,22 @@ function placeholder(request: Request) {
   });
 }
 
+// Licensed webfonts are served from KV (see wrangler.jsonc). Same-origin only: without CORS headers
+// other sites can't load them. Keys are versioned, so they can be cached forever.
+const FONTS: Record<string, string> = { "/fonts/cinnabar-brush-v1.woff2": "cinnabar-brush-v1.woff2" };
+
+async function font(request: Request, env: Env, key: string) {
+  const data = await env.FONTS.get(key, "arrayBuffer");
+  if (!data) return new Response("Not Found", { status: 404 });
+  return new Response(request.method === "HEAD" ? null : data, {
+    headers: {
+      "Content-Type": "font/woff2",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Robots-Tag": "noindex",
+    },
+  });
+}
+
 const CONDITIONAL_HEADERS = ["if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "if-range"];
 
 export default {
@@ -41,6 +57,8 @@ export default {
       return Response.redirect(CANONICAL_ORIGIN + requested.pathname + requested.search, 301);
     if (LAUNCH_HOSTS.has(new URL(request.url).hostname) && env.SITE_LIVE !== "true") return placeholder(request);
     const url = new URL(request.url);
+    const fontKey = FONTS[url.pathname];
+    if (fontKey) return font(request, env, fontKey);
     const moved = redirectFor(decodePath(request.url));
     if (moved) return new Response(null, { status: 301, headers: redirectHeaders(moved + url.search) });
     const plan = planRequest(decodePath(request.url), request.headers.get("accept") ?? "");
