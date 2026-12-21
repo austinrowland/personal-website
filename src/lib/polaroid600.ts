@@ -88,7 +88,7 @@ function buildPrint(aspect: number) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = "#f2eee6";
-    g.font = `${px * 0.11}px "Permanent Marker", "Marker Felt", cursive`;
+    g.font = `${px * 0.11}px "DK Cinnabar Brush", "Permanent Marker", "Marker Felt", cursive`;
     g.fillText("developing now…", 0, 0);
     g.fillStyle = "rgba(242,238,230,0.7)";
     g.font = `500 ${px * 0.085}px Caveat, "Bradley Hand", cursive`;
