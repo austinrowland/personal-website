@@ -17,8 +17,11 @@ const soonTilt = -4;
 ---
 
 <Base title={pages.memories.title} description={pages.memories.description}>
-  <link rel="preload" href="/fonts/cinnabar-brush-v1.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/fonts/cinnabar-brush.css" />
+  <Fragment slot="head">
+    <!-- In <head> so the client router waits for the @font-face before the camera intro draws its captions. -->
+    <link rel="preload" href="/fonts/cinnabar-brush-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/fonts/cinnabar-brush.css" />
+  </Fragment>
   <CameraIntro>
     <PageIntro eyebrow="memories" title={pages.memories.headline} data-beat="1" />
     <div class="mx-auto flex max-w-6xl px-6" data-beat="2">

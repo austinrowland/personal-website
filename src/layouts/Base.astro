@@ -74,6 +74,7 @@ const markdown = markdownPath(Astro.url.pathname);
         );
       })();
     </script>
+    <slot name="head" />
     <ClientRouter />
   </head>
   <body class="flex min-h-screen flex-col">
